@@ -460,3 +460,40 @@ void UserProfile::updatePreferences(Song *songDatabase, int numSongs, UserProfil
         }
     }
 }
+
+//****************************************
+// Function for error handling
+//****************************************
+int errorHandling(const string &prompt, int minValue, int maxValue,
+                  const string &errorMessage)
+{
+    int input;
+    bool validInput = false;
+
+    do
+    {
+        cout << prompt;
+
+        if (!(cin >> input))
+        {
+            cin.clear();
+            cin.ignore(1000, '\n');
+            cout << errorMessage << endl;
+            continue;
+        }
+
+        cin.ignore(1000, '\n'); // Clear the newline character
+
+        if (input < minValue || input > maxValue)
+        {
+            cout << "Please enter a value between " << minValue << " and " << maxValue << "." << endl;
+        }
+        else
+        {
+            validInput = true;
+        }
+
+    } while (!validInput);
+
+    return input;
+}
