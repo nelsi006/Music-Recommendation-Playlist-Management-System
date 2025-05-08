@@ -237,16 +237,10 @@ void PlaylistManager::displayPlaylistMenu(Song *songDatabase, int numSongs)
             cout << "Enter song number to add: ";
             int songIndex;
 
-            if (!(cin >> songIndex))
-            {
-                cin.clear();
-                cin.ignore(1000, '\n');
-                cout << "Invalid input." << endl;
-                break;
-            }
-            cin.ignore(1000, '\n');
+            songIndex = errorHandling("Enter song number to add: ", 1, numSongs,
+                                      "Invalid input. Please enter a valid song number.");
+            songIndex--; // Adjust for 0-based indexing
 
-            songIndex--;
             if (songIndex >= 0 && songIndex < numSongs)
             {
                 addSongToPlaylist(playlistName, songDatabase[songIndex]);
