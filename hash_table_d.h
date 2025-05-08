@@ -6,6 +6,7 @@
 #include <iostream>
 #include <string>
 #include "music_b.h"
+#include "music_queue.h" // For RecentMusicQueue
 
 using namespace std;
 
@@ -54,7 +55,8 @@ public:
 
     void insert(const Song &song);
     void search(const string &artistName) const;
-    bool remove(const string &artistName);
+    // To affect main database
+    bool remove(const string &artistName, Song *&songDatabase, int &numSongs);
     void display() const;
 };
 
@@ -84,17 +86,20 @@ public:
 
     void insert(const Song &song);
     void search(const string &genreName) const;
-    bool remove(const string &genreName);
+    // To affect main database
+    bool remove(const string &genreName, Song *&songDatabase, int &numSongs);
     void display() const;
 };
 
 // Function to remove songs by artist from the main database
 void removeSongsByArtist(Song *&songDatabase, int &numSongs, const string &artistName);
 
-// Function to handle the hash table menu
-void handleHashTableMenu(Song *songDatabase, int numSongs, ArtistHashTable &artistTable, GenreHashTable &genreTable);
+// New function to remove songs by genre from the main database
+void removeSongsByGenre(Song *&songDatabase, int &numSongs, const string &genreName);
 
-// Function to add a song directly to hash tables
-void addSongToHashTables(ArtistHashTable &artistTable, GenreHashTable &genreTable);
+void handleHashTableMenu(Song *&songDatabase, int &numSongs, ArtistHashTable &artistTable, GenreHashTable &genreTable, RecentMusicQueue &recentSongs);
+
+void addHashMain(ArtistHashTable &artistTable, GenreHashTable &genreTable,
+                                    Song *&songDatabase, int &numSongs, RecentMusicQueue &recentSongs);
 
 #endif
