@@ -28,7 +28,6 @@ void displayMenu()
     cout << "9. View Recently Added songs\n";
     cout << "10. Hash Table \n"; // PROJ D
     cout << "11. Exit\n";
-    cout << "Enter your choice (1-11): ";
 }
 
 void addSong(Song *&songDatabase, RecentMusicQueue &recentSongs, int &numSongs, ArtistHashTable &artistTable, GenreHashTable &genreTable)
@@ -96,23 +95,8 @@ void removeSongAndUpdateQueue(Song *&songDatabase, int &numSongs, RecentMusicQue
         return;
     }
 
-    cout << "Enter song number to remove (1-" << numSongs << "): ";
-    int index;
-
-    // For Infinite loop
-    if (!(cin >> index))
-    {
-        cin.clear();
-        // Discard the invalid input
-        cin.ignore(1000, '\n');
-        cout << "Invalid input. Removal cancelled.\n";
-        return;
-    }
-
-    // Clear the newline character
-    cin.ignore(1000, '\n');
-
-    index--; // Adjust for 0-based indexing
+    int index = errorHandling("Enter song number to remove (1-" + to_string(numSongs) + "): ",
+                              1, numSongs, "Invalid input. Removal not available.")-1;
 
     if (index >= 0 && index < numSongs)
     {
@@ -233,16 +217,9 @@ int main()
         displayMenu();
 
         // To not have infinite loop
-        if (!(cin >> choice))
-        {
-            cin.clear();
-            // Discard the invalid input
-            cin.ignore(1000, '\n');
-            cout << "\nInvalid input. Please enter a number.\n";
-            continue; // Skip loop and prompt user again
-        }
+        choice = errorHandling("Enter your choice (1-11): ", 1, 11,
+                               "Invalid choice. Please enter a number between 1 and 11.");
         cout << string(120, '-');
-        cin.ignore(1000, '\n'); // Clear newline character
         switch (choice)
         {
         case 1:
@@ -274,7 +251,7 @@ int main()
             recentSongs.DisplayQueue();
             break;
         case 10:
-            handleHashTableMenu(songDatabase, numSongs, artistTable, genreTable);
+            handleHashTableMenu(songDatabase, numSongs, artistTable, genreTable, recentSongs);
             break;
         case 11:
             Song::saveSongsToFile(songDatabase, numSongs);
