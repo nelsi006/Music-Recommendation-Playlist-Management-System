@@ -5,6 +5,10 @@
 #include <string>
 using namespace std;
 
+// NEW
+extern int errorHandling(const string &prompt, int minValue, int maxValue,
+                         const string &errorMessage);
+
 class Song // Manages everything about a song. Title, artist, genre, and popularity.
 {
 private:
@@ -100,4 +104,5 @@ public:
     static void handleGetRecommendations(Song *songDatabase, int numSongs, UserProfile &user);
     static void updatePreferences(Song *songDatabase, int numSongs, UserProfile &user);
 };
+
 #endif
