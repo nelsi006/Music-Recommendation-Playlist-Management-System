@@ -5,6 +5,10 @@
 #include <string>
 using namespace std;
 
+
+class ArtistHashTable;
+class GenreHashTable;
+
 // NEW
 extern int errorHandling(const string &prompt, int minValue, int maxValue,
                          const string &errorMessage);
@@ -59,7 +63,6 @@ public:
     {
         return popularity;
     }
-
     // For merge sort
     static void mergeSortSongs(Song *&songDatabase, int right, int left, string sortBy, bool ascending);
     static void merge(Song *songDatabase, int left, int right, int mid, string sortBy, bool ascending);
@@ -74,6 +77,7 @@ public:
 
     // for search song
     static void searchSong(Song *songDatabase, int numSongs);
+    static void searchSong(Song *songDatabase, int numSongs, ArtistHashTable &artistTable, GenreHashTable &genreTable);
     static string lowerCase(const string &str);                              // Helper function
     static bool findCaseInsensitive(const string &str1, const string &str2); // Helper function
     static void sortForSearch(Song *songDatabase, int numSongs, string searchBy);
@@ -102,7 +106,7 @@ public:
 
     //! NEW PROJECT D
     static void handleGetRecommendations(Song *songDatabase, int numSongs, UserProfile &user);
-    static void updatePreferences(Song *songDatabase, int numSongs, UserProfile &user);
+    static void updatePreferences(Song *&songDatabase, int &numSongs, UserProfile &user);
 };
 
 #endif
