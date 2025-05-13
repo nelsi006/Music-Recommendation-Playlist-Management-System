@@ -1,6 +1,7 @@
 // Implementation of sort and search functions
 // Nelsi Valdovinos-Lemus
 #include "music_b.h"
+#include "hash_table_d.h"  
 #include <iostream>
 #include <string>
 #include <iomanip>
@@ -286,7 +287,7 @@ int Song::binarySearch(Song *songDatabase, int numSongs, const string &searchTit
 }
 
 // Function to search and display a song by title, artist, genre, or popularity
-void Song::searchSong(Song *songDatabase, int numSongs)
+void Song::searchSong(Song *songDatabase, int numSongs, ArtistHashTable &artistTable, GenreHashTable &genreTable)
 {
     if (numSongs == 0)
     {
@@ -294,193 +295,204 @@ void Song::searchSong(Song *songDatabase, int numSongs)
         return;
     }
 
-    cout << "\nSearch by:\n";
-    cout << "1. Title\n";
-    cout << "2. Artist\n";
-    cout << "3. Genre\n";
-    cout << "4. Popularity (minimum rating)\n";
+    int searchChoice = 0;
+    
+    do {
+        cout << "\n----- Search Songs Menu -----\n";
+        cout << "1. Search by Title\n";
+        cout << "2. Search by Artist (Hash Table)\n";
+        cout << "3. Search by Genre (Hash Table)\n";
+        cout << "4. Search by Popularity (minimum rating)\n";
+        cout << "5. Return to Main Menu\n";
+        cout << "Enter your choice: ";
 
-    int searchChoice;
-    cout << "Enter your choice (1-4): ";
-
-    // For infinite loop
-    if (!(cin >> searchChoice))
-    {
-        cin.clear();
-        // Discard the invalid input
-        cin.ignore(1000, '\n');
-        cout << "Invalid input. Defaulting to title search.\n";
-        searchChoice = 1; // Default is title search
-    }
-    else
-    {
-        cin.ignore(1000, '\n'); // Clear the newline character
-    }
-
-    string searchTerms;
-    int minPopularity = 0;
-    string searchBy;
-
-    if (searchChoice >= 1 && searchChoice <= 3)
-    {
-        cout << "Enter exact search term: ";
-        getline(cin, searchTerms);
-
-        switch (searchChoice)
-        {
-        case 1:
-            searchBy = "title";
-            break;
-        case 2:
-            searchBy = "artist";
-            break;
-        case 3:
-            searchBy = "genre";
-            break;
-        }
-
-        sortForSearch(songDatabase, numSongs, searchBy);
-    }
-    else if (searchChoice == 4)
-    {
-        cout << "Enter minimum popularity rating (0-100): ";
-
-        // For Infinite Loop
-        if (!(cin >> minPopularity))
+        // For infinite loop
+        if (!(cin >> searchChoice))
         {
             cin.clear();
-            // Discard Invalid input
+            // Discard the invalid input
             cin.ignore(1000, '\n');
-            cout << "Invalid input. Using default minimum of 0.\n";
-            minPopularity = 0; // Default will be 0
+            cout << "Invalid input. Please try again.\n";
+            continue;
         }
         else
         {
-            cin.ignore(1000, '\n');
-            // Clear the newline character
+            cin.ignore(1000, '\n'); // Clear the newline character
         }
-    }
 
-    cout << "\nSearch Results:\n";
-    cout << setw(5) << left << "#"
-         << setw(30) << "Title"
-         << setw(25) << "Artist"
-         << setw(35) << "Genre"
-         << "Popularity\n";
-    cout << string(110, '~') << endl;
+        string searchTerms;
+        int minPopularity = 0;
+        string searchBy;
 
-    bool foundResults = false;
-    int resultCount = 0;
-
-    // Popularity search
-    if (searchChoice == 4)
-    {
-        for (int i = 0; i < numSongs; i++)
+        switch (searchChoice)
         {
-            if (songDatabase[i].getPopularity() >= minPopularity)
+        case 1: // Title search 
+            cout << "Enter exact search term: ";
+            getline(cin, searchTerms);
+            searchBy = "title";
+            sortForSearch(songDatabase, numSongs, searchBy);
+            
+            // Display search results
+            cout << "\nSearch Results:\n";
+            cout << setw(5) << left << "#"
+                 << setw(30) << "Title"
+                 << setw(25) << "Artist"
+                 << setw(35) << "Genre"
+                 << "Popularity\n";
+            cout << string(110, '~') << endl;
+
             {
-                resultCount++;
-                cout << setw(5) << left << resultCount
-                     << setw(30) << left << songDatabase[i].getTitle()
-                     << setw(25) << songDatabase[i].getArtist()
-                     << setw(35) << songDatabase[i].getGenre()
-                     << songDatabase[i].getPopularity() << endl;
-                foundResults = true;
-            }
-        }
-    }
-    // title artist and genre searches
-    else if (searchChoice == 3)
-    { // FIX Added for better search
-        for (int i = 0; i < numSongs; i++)
-        {
-            if (lowerCase(songDatabase[i].getGenre()) == lowerCase(searchTerms))
-            {
-                resultCount++;
-                cout << setw(5) << left << resultCount
-                     << setw(30) << left << songDatabase[i].getTitle()
-                     << setw(25) << songDatabase[i].getArtist()
-                     << setw(35) << songDatabase[i].getGenre()
-                     << songDatabase[i].getPopularity() << endl;
-                foundResults = true;
-            }
-        }
-    }
-    else
-    {
-        // First find one match using binary search
-        int result = binarySearch(songDatabase, numSongs, searchTerms, searchBy);
+                bool foundResults = false;
+                int resultCount = 0;
+                
+                // First find one match using binary search
+                int result = binarySearch(songDatabase, numSongs, searchTerms, searchBy);
 
-        if (result != -1)
-        {
-            foundResults = true;
-
-            // Display the found match
-            resultCount++;
-            cout << setw(5) << left << resultCount
-                 << setw(30) << left << songDatabase[result].getTitle()
-                 << setw(25) << songDatabase[result].getArtist()
-                 << setw(35) << songDatabase[result].getGenre()
-                 << songDatabase[result].getPopularity() << endl;
-
-            // Check for more matches by going backward
-            int leftIndex = result - 1;
-            string searchLower = lowerCase(searchTerms);
-
-            while (leftIndex >= 0)
-            {
-                string currentValue;
-                if (searchBy == "title")
-                    currentValue = lowerCase(songDatabase[leftIndex].getTitle());
-                else if (searchBy == "artist")
-                    currentValue = lowerCase(songDatabase[leftIndex].getArtist());
-
-                if (currentValue == searchLower)
+                if (result != -1)
                 {
+                    foundResults = true;
+
+                    // Display the found match
                     resultCount++;
                     cout << setw(5) << left << resultCount
-                         << setw(30) << left << songDatabase[leftIndex].getTitle()
-                         << setw(25) << songDatabase[leftIndex].getArtist()
-                         << setw(35) << songDatabase[leftIndex].getGenre()
-                         << songDatabase[leftIndex].getPopularity() << endl;
-                    leftIndex--;
+                         << setw(30) << left << songDatabase[result].getTitle()
+                         << setw(25) << songDatabase[result].getArtist()
+                         << setw(35) << songDatabase[result].getGenre()
+                         << songDatabase[result].getPopularity() << endl;
+
+                    // Check for more matches by going backward
+                    int leftIndex = result - 1;
+                    string searchLower = lowerCase(searchTerms);
+
+                    while (leftIndex >= 0)
+                    {
+                        string currentValue;
+                        if (searchBy == "title")
+                            currentValue = lowerCase(songDatabase[leftIndex].getTitle());
+
+                        if (currentValue == searchLower)
+                        {
+                            resultCount++;
+                            cout << setw(5) << left << resultCount
+                                << setw(30) << left << songDatabase[leftIndex].getTitle()
+                                << setw(25) << songDatabase[leftIndex].getArtist()
+                                << setw(35) << songDatabase[leftIndex].getGenre()
+                                << songDatabase[leftIndex].getPopularity() << endl;
+                            leftIndex--;
+                        }
+                        else
+                            break;
+                    }
+
+                    // Check for more matches by going forward
+                    int rightIndex = result + 1;
+                    while (rightIndex < numSongs)
+                    {
+                        string currentValue;
+                        if (searchBy == "title")
+                            currentValue = lowerCase(songDatabase[rightIndex].getTitle());
+
+                        if (currentValue == searchLower)
+                        {
+                            resultCount++;
+                            cout << setw(5) << left << resultCount
+                                << setw(30) << left << songDatabase[rightIndex].getTitle()
+                                << setw(25) << songDatabase[rightIndex].getArtist()
+                                << setw(35) << songDatabase[rightIndex].getGenre()
+                                << songDatabase[rightIndex].getPopularity() << endl;
+                            rightIndex++;
+                        }
+                        else
+                            break;
+                    }
                 }
-                else
-                    break; //! NEED
-            }
 
-            // Check for more matches by going forward
-            int rightIndex = result + 1;
-            while (rightIndex < numSongs)
-            {
-                string currentValue;
-                if (searchBy == "title")
-                    currentValue = lowerCase(songDatabase[rightIndex].getTitle());
-                else if (searchBy == "artist")
-                    currentValue = lowerCase(songDatabase[rightIndex].getArtist());
-
-                if (currentValue == searchLower)
+                if (!foundResults)
                 {
-                    resultCount++;
-                    cout << setw(5) << left << resultCount
-                         << setw(30) << left << songDatabase[rightIndex].getTitle()
-                         << setw(25) << songDatabase[rightIndex].getArtist()
-                         << setw(35) << songDatabase[rightIndex].getGenre()
-                         << songDatabase[rightIndex].getPopularity() << endl;
-                    rightIndex++;
+                    cout << "No matching songs found.\n";
                 }
                 else
-                    break; //! NEED
+                {
+                    cout << "\nFound " << resultCount << " matching songs.\n";
+                }
             }
-        }
-    }
+            break;
 
-    if (!foundResults)
-    {
-        cout << "No matching songs found.\n";
-    }
-    else
-    {
-        cout << "\nFound " << resultCount << " matching songs.\n";
-    }
+        case 2: // Artist search (hash table)
+            cout << "Enter artist name to search (exact name): ";
+            getline(cin, searchTerms);
+            artistTable.search(searchTerms);
+            break;
+
+        case 3: // Genre search (hash table)
+            cout << "Enter genre name to search (exact genre): ";
+            getline(cin, searchTerms);
+            genreTable.search(searchTerms);
+            break;
+
+        case 4: // Popularity search 
+            cout << "Enter minimum popularity rating (0-100): ";
+
+            // For Infinite Loop
+            if (!(cin >> minPopularity))
+            {
+                cin.clear();
+                // Discard Invalid input
+                cin.ignore(1000, '\n');
+                cout << "Invalid input. Using default minimum of 0.\n";
+                minPopularity = 0; // Default will be 0
+            }
+            else
+            {
+                cin.ignore(1000, '\n');
+                // Clear the newline character
+            }
+
+            cout << "\nSearch Results:\n";
+            cout << setw(5) << left << "#"
+                 << setw(30) << "Title"
+                 << setw(25) << "Artist"
+                 << setw(35) << "Genre"
+                 << "Popularity\n";
+            cout << string(110, '~') << endl;
+
+            {
+                bool foundResults = false;
+                int resultCount = 0;
+
+                for (int i = 0; i < numSongs; i++)
+                {
+                    if (songDatabase[i].getPopularity() >= minPopularity)
+                    {
+                        resultCount++;
+                        cout << setw(5) << left << resultCount
+                             << setw(30) << left << songDatabase[i].getTitle()
+                             << setw(25) << songDatabase[i].getArtist()
+                             << setw(35) << songDatabase[i].getGenre()
+                             << songDatabase[i].getPopularity() << endl;
+                        foundResults = true;
+                    }
+                }
+
+                if (!foundResults)
+                {
+                    cout << "No matching songs found.\n";
+                }
+                else
+                {
+                    cout << "\nFound " << resultCount << " matching songs.\n";
+                }
+            }
+            break;
+
+        case 5: // Return to main menu
+            cout << "Returning to main menu...\n";
+            break;
+
+        default:
+            cout << "Invalid choice. Please try again.\n";
+            break;
+        }
+        
+    } while (searchChoice != 5);
 }
