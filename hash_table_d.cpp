@@ -30,7 +30,6 @@ void removeSongsByArtist(Song *&songDatabase, int &numSongs, const string &artis
     songDatabase = newDatabase;
     numSongs = newSize;
 
-    cout << "Songs by artist '" << artistName << "' have been removed from the main database.\n";
 }
 
 // New function to remove songs by genre
@@ -63,7 +62,6 @@ void removeSongsByGenre(Song *&songDatabase, int &numSongs, const string &genreN
     songDatabase = newDatabase;
     numSongs = newSize;
 
-    cout << "Songs in genre '" << genreName << "' have been removed from the main database.\n";
 }
 
 // Hash functions for ArtistHashTable
@@ -389,7 +387,7 @@ bool GenreHashTable::remove(const string &genreName, Song *&songDatabase, int &n
 }
 
 // Function to add songs into HASH TABLE ONLY
-void addSongToHashTables(ArtistHashTable &artistTable, GenreHashTable &genreTable, Song *&songDatabase, int &numSongs, RecentMusicQueue &recentSongs)
+void addHashMain(ArtistHashTable &artistTable, GenreHashTable &genreTable, Song *&songDatabase, int &numSongs, RecentMusicQueue &recentSongs)
 
 {
     string title, artist, genre;
@@ -402,14 +400,13 @@ void addSongToHashTables(ArtistHashTable &artistTable, GenreHashTable &genreTabl
     cout << "Enter genre: ";
     getline(cin, genre);
 
-    popularity = errorHandling("Enter popularity (1-100): ", 1, 100,"Invalid. Please enter a number between 1 and 100.");
+    popularity = errorHandling("Enter popularity (1-100): ", 1, 100, "Invalid. Please enter a number between 1 and 100.");
 
     Song newSong(title, artist, genre, popularity);
 
     artistTable.insert(newSong);
     genreTable.insert(newSong);
 
-    
     Song *newDatabase = new Song[numSongs + 1];
     for (int i = 0; i < numSongs; i++)
     {
@@ -421,7 +418,6 @@ void addSongToHashTables(ArtistHashTable &artistTable, GenreHashTable &genreTabl
     songDatabase = newDatabase;
     numSongs++;
 
-   
     recentSongs.Enqueue(newSong);
 
     cout << "Song added to hash tables successfully!\n";
@@ -444,8 +440,8 @@ void handleHashTableMenu(Song *&songDatabase, int &numSongs, ArtistHashTable &ar
         cout << "8. Return to main menu\n";
         cout << "Enter your choice: ";
 
-        choice = errorHandling("Enter your choice (1-8): ", 1, 8,"Invalid choice. Please enter a number between 1 and 8.");
-// !learned ", 1, 8,"
+        choice = errorHandling("Enter your choice (1-8): ", 1, 8, "Invalid choice. Please enter a number between 1 and 8.");
+        // !learned ", 1, 8,"
         cin.ignore(1000, '\n');
 
         string searchTerm;
@@ -472,20 +468,20 @@ void handleHashTableMenu(Song *&songDatabase, int &numSongs, ArtistHashTable &ar
             genreTable.display();
             break;
 
-        case 5: // Remove Artist - updated 
+        case 5: // Remove Artist - updated
             cout << "Enter artist name to remove (exact name): ";
             getline(cin, searchTerm);
             artistTable.remove(searchTerm, songDatabase, numSongs);
             break;
 
-        case 6: // Remove Genre - updated 
+        case 6: // Remove Genre - updated
             cout << "Enter genre name to remove (exact genre): ";
             getline(cin, searchTerm);
             genreTable.remove(searchTerm, songDatabase, numSongs);
             break;
 
         case 7: // Add Song to Hash Tables and main menu
-            addSongToHashTablesAndDatabase(artistTable, genreTable, songDatabase, numSongs, recentSongs);
+            addHashMain(artistTable, genreTable, songDatabase, numSongs, recentSongs);
             break;
 
         case 8: // Return to main menu
@@ -500,39 +496,4 @@ void handleHashTableMenu(Song *&songDatabase, int &numSongs, ArtistHashTable &ar
 
 // Being able to add songs to both hash tables and the main database
 void addHashMain(ArtistHashTable &artistTable, GenreHashTable &genreTable,
-                                    Song *&songDatabase, int &numSongs, RecentMusicQueue &recentSongs)
-{
-    string title, artist, genre;
-    int popularity;
-
-    cout << "Enter song title: ";
-    getline(cin, title);
-    cout << "Enter artist name: ";
-    getline(cin, artist);
-    cout << "Enter genre: ";
-    getline(cin, genre);
-
-    popularity = errorHandling("Enter popularity (1-100): ", 1, 100,
-                               "Invalid. Please enter a number between 1 and 100.");
-
-    Song newSong(title, artist, genre, popularity);
-
-    artistTable.insert(newSong);
-    genreTable.insert(newSong);
-
-   
-    Song *newDatabase = new Song[numSongs + 1];
-    for (int i = 0; i < numSongs; i++)
-    {
-        newDatabase[i] = songDatabase[i];
-    }
-    newDatabase[numSongs] = newSong;
-
-    delete[] songDatabase;
-    songDatabase = newDatabase;
-    numSongs++;
-
-    recentSongs.Enqueue(newSong);
-
-    cout << "Song added to hash tables and main database successfully!\n";
-}
+                 Song *&songDatabase, int &numSongs, RecentMusicQueue &recentSongs);
