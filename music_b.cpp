@@ -235,28 +235,94 @@ void Song::displaySongs(const Song songDatabase[], int numSongs)
 //***********************************************************
 
 void UserProfile::getRecommendations(const Song *songDatabase, int numSongs) const
-{ // Check if there are any songs in the database
-    if (numSongs == 0)
+{ 
+    // Load recommended_songs.txt for recommendations
+    Song *mixedSongs = nullptr;
+    int mixedSongsCount = 0;
+    
+    // Load songs from recommended_songs.txt
+    ifstream dataIn;
+    dataIn.open("recommended_songs.txt");
+    
+    if (!dataIn)
     {
-        cout << "\nNo songs in database for recommendations.\n";
+        cout << "\nCould not open recommendations file. Using main database instead.\n";
+        
+        // Check if there are any songs in the database
+        if (numSongs == 0)
+        {
+            cout << "\nNo songs in database for recommendations.\n";
+            return;
+        }
+
+        cout << "\nRecommended songs based on your preferences:\n";
+        bool found = false;
+        // Search for genre matches then will displays songs with the preferred genre
+        for (int i = 0; i < numSongs; i++)
+        {
+            if (songDatabase[i].getGenre() == preferredGenre)
+            {
+                cout << "  " << songDatabase[i].getTitle() << " - " << songDatabase[i].getArtist() << endl;
+                found = true;
+            }
+        }
+        if (!found)
+        {
+            cout << "No songs found with your preferred genre.\n";
+        }
         return;
     }
+    
+    // Count number of songs in recommend song file
+    int count = 0;
+    string line;
+    while (getline(dataIn, line))
+    {
+        count++;
+    }
+    count = count / 4; // 4 lines per song
 
+    // Allocate memory 
+    mixedSongs = new Song[count];
+    dataIn.clear();
+    dataIn.seekg(0);
+
+    // Read songs from recommended_songs.txt
+    string title, artist, genre;
+    int popularity;
+    mixedSongsCount = 0;
+    
+    while (getline(dataIn, title))
+    {
+        getline(dataIn, artist);
+        getline(dataIn, genre);
+        dataIn >> popularity;
+        dataIn.ignore();
+
+        mixedSongs[mixedSongsCount++] = Song(title, artist, genre, popularity);
+    }
+    dataIn.close();
+    
+    // Display recommendations 
     cout << "\nRecommended songs based on your preferences:\n";
     bool found = false;
-    // Search for genre matches then will displays songs with the preferred genre
-    for (int i = 0; i < numSongs; i++)
+    // Search for genre matches then will displays songs with the preferred genre    
+    for (int i = 0; i < mixedSongsCount; i++)
     {
-        if (songDatabase[i].getGenre() == preferredGenre)
+        if (mixedSongs[i].getGenre() == preferredGenre)
         {
-            cout << "  " << songDatabase[i].getTitle() << " - " << songDatabase[i].getArtist() << endl;
+            cout << "  " << mixedSongs[i].getTitle() << " - " << mixedSongs[i].getArtist() << endl;
             found = true;
         }
     }
+    
     if (!found)
     {
         cout << "No songs found with your preferred genre.\n";
     }
+    
+    // Clean up
+    delete[] mixedSongs;
 }
 
 //****************************************************
@@ -315,73 +381,182 @@ void Song::displayAvailableGenres(const Song *songDatabase, int numSongs)
 //******************************************
 void UserProfile::handleGetRecommendations(Song *songDatabase, int numSongs, UserProfile &user)
 {
-    Song::displayAvailableGenres(songDatabase, numSongs);
+    // Display current preference
     cout << "\nCurrent preference: " << user.getPreferredGenre() << endl;
-    cout << "Would you like to update your preference before getting recommendations? (y/n): ";
+    
+    //  Get all unique genres from the database
+    string *uniqueGenres = nullptr;
+    int genreCount = 0;
+    
+    // Count genres
+    for (int i = 0; i < numSongs; i++) {
+        bool isUnique = true;
+        for (int j = 0; j < i; j++) {
+            if (songDatabase[i].getGenre() == songDatabase[j].getGenre()) {
+                isUnique = false;
+                break;
+            }
+        }
+        if (isUnique) {
+            genreCount++;
+        }
+    }
+    
+    // Allocate array for unique genres
+    uniqueGenres = new string[genreCount];
+    
+    // Fill the array with unique genres
+    int uniqueIndex = 0;
+    for (int i = 0; i < numSongs; i++) {
+        bool isUnique = true;
+        for (int j = 0; j < i; j++) {
+            if (songDatabase[i].getGenre() == songDatabase[j].getGenre()) {
+                isUnique = false;
+                break;
+            }
+        }
+        if (isUnique) {
+            uniqueGenres[uniqueIndex++] = songDatabase[i].getGenre();
+        }
+    }
+    
+    // Display available genres
+    cout << "\nAvailable Genres:\n";
+    cout << "----------------\n";
+    for (int i = 0; i < genreCount; i++) {
+        cout << (i + 1) << ". " << uniqueGenres[i] << endl;
+    }
+    
+    cout << "\nWould you like to update your preference before getting recommendations? (y/n): ";
     char updateChoice;
     cin >> updateChoice;
     cin.ignore(1000, '\n'); // Clear the newline character
-
-    if (tolower(updateChoice) == 'y')
-    {
-        // Let user choose from available genres
-        cout << "Enter the number of the genre you prefer: ";
-        int genreNum;
-        if (!(cin >> genreNum))
-        {
-            cin.clear();
-            cin.ignore(1000, '\n');
-            cout << "Invalid input. Keeping current preference.\n";
+    
+    if (tolower(updateChoice) == 'y') {
+        // Get user's genre choice
+        int genreNum = 0;
+        bool validInput = false;
+        
+        while (!validInput) {
+            cout << "Enter the number of the genre you prefer (1-" << genreCount << "): ";
+            
+            if (!(cin >> genreNum)) {
+                cin.clear();
+                cin.ignore(1000, '\n');
+                cout << "Invalid input. Please enter a number.\n";
+                continue;
+            }
+            
+            cin.ignore(1000, '\n'); // Clear the newline character
+            
+            if (genreNum < 1 || genreNum > genreCount) {
+                cout << "Invalid selection. Please enter a number between 1 and " << genreCount << ".\n";
+                continue;
+            }
+            
+            validInput = true;
         }
-        else
-        {
-            cin.ignore(1000, '\n');
-
-            // Get the selected genre by number
-            string selectedGenre = "";
-
-            // Create temp array of unique genres again to get selection
-            string *uniqueGenres = new string[numSongs];
-            int genreCount = 0;
-
-            for (int i = 0; i < numSongs; i++)
-            {
-                string currentGenre = songDatabase[i].getGenre();
-                bool found = false;
-
-                for (int j = 0; j < genreCount; j++)
-                {
-                    if (uniqueGenres[j] == currentGenre)
-                    {
-                        found = true;
-                        break;
-                    }
-                }
-
-                if (!found)
-                {
-                    uniqueGenres[genreCount] = currentGenre;
-                    genreCount++;
-                }
+        
+        //Update user preference
+        string selectedGenre = uniqueGenres[genreNum - 1];
+        user.setPreferredGenre(selectedGenre);
+        cout << "Preference updated to: " << selectedGenre << endl;
+    }
+    
+    // Clean up genre array
+    delete[] uniqueGenres;
+    
+    //  Load recommendations from recommended_songs.txt
+    
+    Song *mixedSongs = nullptr;
+    int mixedSongsCount = 0;
+    
+    ifstream dataIn;
+    dataIn.open("recommended_songs.txt");
+    
+    if (!dataIn) {
+        cout << "Could not open recommended_songs.txt. Will use main database for recommendations.\n";
+        
+        // Display recommendations from main database
+        cout << "\nRecommended songs based on your preferences (genre: '" << user.getPreferredGenre() << "'):\n";
+        bool found = false;
+        
+        for (int i = 0; i < numSongs; i++) {
+            if (songDatabase[i].getGenre() == user.getPreferredGenre()) {
+                cout << "  " << songDatabase[i].getTitle() << " - " << songDatabase[i].getArtist() << endl;
+                found = true;
             }
-
-            // Check selection is valid
-            if (genreNum >= 1 && genreNum <= genreCount)
-            {
-                selectedGenre = uniqueGenres[genreNum - 1];
-                user.setPreferredGenre(selectedGenre);
-                cout << "Preference updated to: " << selectedGenre << endl;
-            }
-            else
-            {
-                cout << "Invalid selection. Keeping current preference.\n";
-            }
-
-            delete[] uniqueGenres;
+        }
+        
+        if (!found) {
+            cout << "No songs found with your preferred genre in the main database.\n";
+        }
+        
+        return;
+    }
+    
+    // Count songs in recommended_songs.txt
+    int count = 0;
+    string line;
+    while (getline(dataIn, line)) {
+        count++;
+    }
+    count = count / 4; // 4 lines per song
+    
+    // Reset file pointer to beginning of file
+    dataIn.clear();
+    dataIn.seekg(0);
+    
+    // Allocate memory 
+    mixedSongs = new Song[count];
+    
+    // Read songs from file
+    string title, artist, genre;
+    int popularity;
+    
+    while (getline(dataIn, title)) {
+        getline(dataIn, artist);
+        getline(dataIn, genre);
+        dataIn >> popularity;
+        dataIn.ignore();
+        
+        mixedSongs[mixedSongsCount++] = Song(title, artist, genre, popularity);
+    }
+    
+    dataIn.close();
+    
+    // Display recommendations
+    cout << "\nRecommended songs based on your preferences (genre: '" << user.getPreferredGenre() << "'):\n";
+    bool found = false;
+    
+    for (int i = 0; i < mixedSongsCount; i++) {
+        if (mixedSongs[i].getGenre() == user.getPreferredGenre()) {
+            cout << "  " << mixedSongs[i].getTitle() << " - " << mixedSongs[i].getArtist() << endl;
+            found = true;
         }
     }
-    // Get recommendations from current preference
-    user.getRecommendations(songDatabase, numSongs);
+    
+    if (!found) {
+        cout << "No songs found with your preferred genre in the recommendations database.\n";
+        
+        // Do main database as backup
+        found = false;
+        
+        for (int i = 0; i < numSongs; i++) {
+            if (songDatabase[i].getGenre() == user.getPreferredGenre()) {
+                if (!found) cout << "Found matches in main database:\n";
+                cout << "  " << songDatabase[i].getTitle() << " - " << songDatabase[i].getArtist() << endl;
+                found = true;
+            }
+        }
+        
+        if (!found) {
+            cout << "No songs found with your preferred genre in main database either.\n";
+        }
+    }
+    
+    // Clean up
+    delete[] mixedSongs;
 }
 
 //***********************************************************
@@ -389,7 +564,7 @@ void UserProfile::handleGetRecommendations(Song *songDatabase, int numSongs, Use
 //***********************************************************
 
 //! Function for updating preference PROJECT D
-void UserProfile::updatePreferences(Song *songDatabase, int numSongs, UserProfile &user)
+void UserProfile::updatePreferences(Song *&songDatabase, int &numSongs, UserProfile &user)
 {
     // Display available genres first
     Song::displayAvailableGenres(songDatabase, numSongs);
@@ -403,62 +578,107 @@ void UserProfile::updatePreferences(Song *songDatabase, int numSongs, UserProfil
         cin.clear();
         cin.ignore(1000, '\n');
         cout << "Invalid input. Preference not updated.\n";
+        return;
+    }
+    
+    cin.ignore(1000, '\n'); // Clear the newline character
+
+    // For custom genre entry
+    if (genreSelection == 0)
+    {
+        string customGenre;
+        cout << "Enter custom genre name: ";
+        getline(cin, customGenre);
+        
+        if (customGenre.empty()) {
+            cout << "Empty genre name. Preference not updated.\n";
+            return;
+        }
+        
+        // Update user preference
+        user.setPreferredGenre(customGenre);
+        cout << "Preference updated to: " << customGenre << endl;
+        
+        // Check if this genre already exists in the database
+        bool genreExists = false;
+        for (int i = 0; i < numSongs; i++) {
+            if (songDatabase[i].getGenre() == customGenre) {
+                genreExists = true;
+                break;
+            }
+        }
+        
+        // If genre doesn't exist, add a temp song
+        if (!genreExists) {
+            try {
+                // Create a new array with one more slot
+                Song *newDatabase = new Song[numSongs + 1];
+                
+                // Copy existing songs
+                for (int i = 0; i < numSongs; i++) {
+                    newDatabase[i] = songDatabase[i];
+                }
+                
+                // Add a temp song with the custom genre
+                newDatabase[numSongs] = Song(
+                    "Custom Genre Example", 
+                    "Various Artists", 
+                    customGenre, 
+                    50
+                );
+                
+                // Replacing old 
+                delete[] songDatabase;
+                songDatabase = newDatabase;
+                numSongs++;
+                
+            } catch (const std::exception& e) {
+                cout << "Error adding placeholder song: " << e.what() << endl;
+            }
+        }
+        
+        return;
+    }
+    
+    // For selecting from existing genres
+    // Create array for custom genres
+    string *uniqueGenres = new string[numSongs];
+    int genreCount = 0;
+
+    for (int i = 0; i < numSongs; i++)
+    {
+        string currentGenre = songDatabase[i].getGenre();
+        bool found = false;
+
+        for (int j = 0; j < genreCount; j++)
+        {
+            if (uniqueGenres[j] == currentGenre)
+            {
+                found = true;
+                break;
+            }
+        }
+
+        if (!found)
+        {
+            uniqueGenres[genreCount] = currentGenre;
+            genreCount++;
+        }
+    }
+
+    // Check if selection is valid
+    if (genreSelection >= 1 && genreSelection <= genreCount)
+    {
+        string selectedGenre = uniqueGenres[genreSelection - 1];
+        user.setPreferredGenre(selectedGenre);
+        cout << "Preference updated to: " << selectedGenre << endl;
     }
     else
     {
-        cin.ignore(1000, '\n');
-
-        if (genreSelection == 0)
-        {
-            // For custom genre entry
-            string customGenre;
-            cout << "Enter custom genre name: ";
-            getline(cin, customGenre);
-            user.setPreferredGenre(customGenre);
-            cout << "Preference updated to: " << customGenre << endl;
-        }
-        else
-        {
-            // Temporary array of unique genres to get selection
-            string *uniqueGenres = new string[numSongs];
-            int genreCount = 0;
-
-            for (int i = 0; i < numSongs; i++)
-            {
-                string currentGenre = songDatabase[i].getGenre();
-                bool found = false;
-
-                for (int j = 0; j < genreCount; j++)
-                {
-                    if (uniqueGenres[j] == currentGenre)
-                    {
-                        found = true;
-                        break;
-                    }
-                }
-
-                if (!found)
-                {
-                    uniqueGenres[genreCount] = currentGenre;
-                    genreCount++;
-                }
-            }
-
-            // Check if selection is valid
-            if (genreSelection >= 1 && genreSelection <= genreCount)
-            {
-                string selectedGenre = uniqueGenres[genreSelection - 1];
-                user.setPreferredGenre(selectedGenre);
-                cout << "Preference updated to: " << selectedGenre << endl;
-            }
-            else
-            {
-                cout << "Invalid selection. Preference not updated.\n";
-            }
-
-            delete[] uniqueGenres;
-        }
+        cout << "Invalid selection. Preference not updated.\n";
     }
+
+    delete[] uniqueGenres; // Clean up
 }
 
 //****************************************
