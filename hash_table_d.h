@@ -100,6 +100,6 @@ void removeSongsByGenre(Song *&songDatabase, int &numSongs, const string &genreN
 void handleHashTableMenu(Song *&songDatabase, int &numSongs, ArtistHashTable &artistTable, GenreHashTable &genreTable, RecentMusicQueue &recentSongs);
 
 void addHashMain(ArtistHashTable &artistTable, GenreHashTable &genreTable,
-                                    Song *&songDatabase, int &numSongs, RecentMusicQueue &recentSongs);
+                 Song *&songDatabase, int &numSongs, RecentMusicQueue &recentSongs);
 
 #endif
