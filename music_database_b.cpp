@@ -18,72 +18,57 @@ void displayMenu()
     cout << string(120, '-');
     cout << "\nChoose your option!" << endl;
     cout << "1. Add Song to Playlist\n";
-    cout << "2. View All Songs\n";
+    cout << "2. Display (sub menu)\n";
     cout << "3. Get Recommendations\n";
     cout << "4. Update Preference\n";
-    cout << "5. Remove Song\n";
+    cout << "5. Remove (sub menu)\n";
     cout << "6. Sort Playlist\n";
-    cout << "7. Search Playlist\n";
+    cout << "7. Search (sub menu)\n";
     cout << "8. Other Playlists\n";
     cout << "9. View Recently Added songs\n";
-    cout << "10. Hash Table \n"; // PROJ D
-    cout << "11. Exit\n";
+    cout << "10. Exit\n";
 }
 
-void addSong(Song *&songDatabase, RecentMusicQueue &recentSongs, int &numSongs, ArtistHashTable &artistTable, GenreHashTable &genreTable)
+// Replacing for hash table approach
+void addSong(Song *&songDatabase, RecentMusicQueue &recentSongs, int &numSongs, 
+             ArtistHashTable &artistTable, GenreHashTable &genreTable)
 {
-    Song *newData = new Song[numSongs + 1];
+   
+    string title, artist, genre;
+    int popularity;
 
-    for (int i = 0; i < numSongs; i++)
-    {
-        newData[i] = songDatabase[i];
-    }
-
-    string title = "";
-    string artist = "";
-    string genre = "";
-    int popularity = 0;
-
-    cout << "Lets Add a New song to your Playlist!\n";
+    cout << "Let's Add a New song to your Playlist!\n";
     cout << "Enter song title: ";
     getline(cin, title);
-    cout << "Enter artist: ";
+    cout << "Enter artist name: ";
     getline(cin, artist);
     cout << "Enter genre: ";
     getline(cin, genre);
 
-    do
-    {
-        cout << "Enter popularity (1-100): ";
-
-        // To not have a infinite loop
-        if (!(cin >> popularity))
-        {
-            cin.clear();
-            // Discard invalid input
-            cin.ignore(1000, '\n');
-            cout << "Invalid input. Please enter a number between 1 and 100.\n";
-            continue; // Skip loop and prompt user again
-        }
-
-        // Clear newline character
-        cin.ignore(1000, '\n');
-
-    } while (popularity < 1 || popularity > 100);
+    popularity = errorHandling("Enter popularity (1-100): ", 1, 100, 
+                              "Invalid. Please enter a number between 1 and 100.");
 
     Song newSong(title, artist, genre, popularity);
-    newData[numSongs] = newSong;
-    // Add new song to recent songs queue
-    recentSongs.Enqueue(newSong);
 
     // Hash tables
     artistTable.insert(newSong);
     genreTable.insert(newSong);
 
-    cout << "Song added successfully!\n";
+    // Add to main database
+    Song *newDatabase = new Song[numSongs + 1];
+    for (int i = 0; i < numSongs; i++)
+    {
+        newDatabase[i] = songDatabase[i];
+    }
+    newDatabase[numSongs] = newSong;
+
     delete[] songDatabase;
-    songDatabase = newData;
+    songDatabase = newDatabase;
     numSongs++;
+
+    // Add to recent songs queue
+    recentSongs.Enqueue(newSong);
+
 }
 
 // Custom function to remove a song and update the recent songs queue
@@ -96,7 +81,8 @@ void removeSongAndUpdateQueue(Song *&songDatabase, int &numSongs, RecentMusicQue
     }
 
     int index = errorHandling("Enter song number to remove (1-" + to_string(numSongs) + "): ",
-                              1, numSongs, "Invalid input. Removal not available.")-1;
+                              1, numSongs, "Invalid input. Removal not available.") -
+                1;
 
     if (index >= 0 && index < numSongs)
     {
@@ -128,8 +114,103 @@ void removeSongAndUpdateQueue(Song *&songDatabase, int &numSongs, RecentMusicQue
         cout << "Invalid song number. Removal is now cancelled.\n";
     }
 }
+
+// New function to remove song sub-menu
+void handleRemoveSongMenu(Song *&songDatabase, int &numSongs, RecentMusicQueue &recentSongs, 
+                          ArtistHashTable &artistTable, GenreHashTable &genreTable)
+{
+    int choice = 0;
+    
+    do {
+        cout << "\n----- Remove Song Menu -----\n";
+        cout << "1. Remove by Song Number\n";
+        cout << "2. Remove by Artist\n";
+        cout << "3. Remove by Genre\n";
+        cout << "4. Return to Main Menu\n";
+        cout << "Enter your choice: ";
+        
+        choice = errorHandling("Enter your choice (1-4): ", 1, 4,
+                              "Invalid choice. Please enter a number between 1 and 4.");
+        
+        string artistName, genreName;
+        
+        switch (choice) {
+            case 1: // Remove by song number (existing functionality)
+                removeSongAndUpdateQueue(songDatabase, numSongs, recentSongs);
+                break;
+                
+            case 2: // Remove by artist (hash table)
+                Song::displaySongs(songDatabase, numSongs);
+                cout << "\nEnter artist name to remove (exact name): ";
+                getline(cin, artistName);
+                if (artistTable.remove(artistName, songDatabase, numSongs)) {
+                    cout << "All songs by artist '" << artistName << "' have been removed.\n";
+                }
+                break;
+                
+            case 3: // Remove by genre (hash table)
+                Song::displaySongs(songDatabase, numSongs);
+                cout << "\nEnter genre name to remove (exact genre): ";
+                getline(cin, genreName);
+                if (genreTable.remove(genreName, songDatabase, numSongs)) {
+                    cout << "All songs in genre '" << genreName << "' have been removed.\n";
+                }
+                break;
+                
+            case 4: // Return to main menu
+                cout << "Returning to main menu...\n";
+                break;
+                
+            default:
+                cout << "Invalid choice. Please try again.\n";
+        }
+        
+    } while (choice != 4);
+}
+
 //! For hash table (Proj D)
 void handleHashTableMenu(Song *songDatabase, int numSongs, ArtistHashTable &artistTable, GenreHashTable &genreTable);
+
+// New function for display songs sub-menu
+void handleDisplaySongsMenu(Song *songDatabase, int numSongs, 
+                           ArtistHashTable &artistTable, GenreHashTable &genreTable)
+{
+    int choice = 0;
+    
+    do {
+        cout << "\n----- Display Songs Menu -----\n";
+        cout << "1. Display All Songs\n";
+        cout << "2. Display by Artist\n";
+        cout << "3. Display by Genre\n";
+        cout << "4. Return to Main Menu\n";
+        cout << "Enter your choice: ";
+        
+        choice = errorHandling("Enter your choice (1-4): ", 1, 4,
+                              "Invalid choice. Please enter a number between 1 and 4.");
+        
+        switch (choice) {
+            case 1: // Display all songs (existing functionality)
+                Song::displaySongs(songDatabase, numSongs);
+                break;
+                
+            case 2: // Display by artist (hash table)
+                artistTable.display();
+                break;
+                
+            case 3: // Display by genre (hash table)
+                genreTable.display();
+                break;
+                
+            case 4: // Return to main menu
+                cout << "Returning to main menu...\n";
+                break;
+                
+            default:
+                cout << "Invalid choice. Please try again.\n";
+        }
+        
+    } while (choice != 4);
+}
 
 int main()
 {
@@ -226,7 +307,7 @@ int main()
             addSong(songDatabase, recentSongs, numSongs, artistTable, genreTable);
             break;
         case 2:
-            Song::displaySongs(songDatabase, numSongs);
+            handleDisplaySongsMenu(songDatabase, numSongs, artistTable, genreTable);
             break;
         case 3: //! PROJECT D
             UserProfile::handleGetRecommendations(songDatabase, numSongs, user);
@@ -236,13 +317,13 @@ int main()
             UserProfile::updatePreferences(songDatabase, numSongs, user);
             break;
         case 5:
-            removeSongAndUpdateQueue(songDatabase, numSongs, recentSongs);
+            handleRemoveSongMenu(songDatabase, numSongs, recentSongs, artistTable, genreTable);
             break;
         case 6:
             Song::sortSong(songDatabase, numSongs);
             break;
         case 7:
-            Song::searchSong(songDatabase, numSongs); // do search sort
+            Song::searchSong(songDatabase, numSongs, artistTable, genreTable);
             break;
         case 8:
             playlistManager.displayPlaylistMenu(songDatabase, numSongs);
@@ -251,16 +332,13 @@ int main()
             recentSongs.DisplayQueue();
             break;
         case 10:
-            handleHashTableMenu(songDatabase, numSongs, artistTable, genreTable, recentSongs);
-            break;
-        case 11:
             Song::saveSongsToFile(songDatabase, numSongs);
             cout << "Until Next Time, Goodbye!\n";
             break;
         default:
             cout << "\nError. Please try again.\n";
         }
-    } while (choice != 11);
+    } while (choice != 10);
     delete[] songDatabase;
     return 0;
 }
