@@ -124,7 +124,7 @@ Prompt: For each data type you collect, ask:
 
 ________________________________________
 How to Compile and Run
-Have all 12 files open and run the program.
+Have all 12 files open and run the program. Disregard "Valdovinos_Test.png" this is a picture of some of my tests I ran.
 
 ________________________________________
 Known Issues or Future Enhancements
